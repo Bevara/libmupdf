@@ -1,14 +1,20 @@
 {
     "name": "libmupdf",
+    "version": "1.0.0",
     "description": "Document decoder (XPS, CBZ, EPUB, FB2, MOBI)",
     "filters": [
         "mupdfdec"
     ],
-    "help": "This filter renders the first page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document to a raw image using MuPDF.",
+    "help": "This filter draws the first page of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.",
     "support": [
         "image"
     ],
-    "sources": "https://bevara.ddns.net/sources/libmupdf.accessor",
+    "sources": "https://github.com/Bevara/libmupdf",
+    "projects": [
+        "gpac",
+        "mupdf",
+        "jxrlib"
+    ],
     "filter_source": {
         "mupdfdec": "dec_mupdf.c"
     },
@@ -16,9 +22,14 @@
         "xps": "img",
         "oxps": "img",
         "cbz": "img",
-        "epub": "img"
+        "cbt": "img",
+        "epub": "img",
+        "fb2": "img",
+        "mobi": "img",
+        "prc": "img"
     },
     "using": [
+        "mm_solver_minimal_1.0.1",
         "mm_solver_1.0.1",
         "mm_solver_1.0.2",
         "mm_solver_1.0.3",
@@ -27,11 +38,12 @@
         "mm_solver_1.0.6",
         "mm_solver_1.0.7",
         "mm_solver_1.0.8",
-        "mm_solver_1.0.9"
+        "mm_solver_1.0.9",
+        "mm_solver_1.0.10"
     ],
     "patents": {
         "status": "royalty-free",
-        "note": "PDF, XPS, EPUB documents",
-        "checked": "2026-10-16"
+        "note": "XPS (ECMA-388, Microsoft Community Promise), EPUB, FictionBook and Mobipocket documents, with JPEG, PNG, JPEG 2000 and JPEG XR pictures",
+        "checked": "2026-12-16"
     }
 }

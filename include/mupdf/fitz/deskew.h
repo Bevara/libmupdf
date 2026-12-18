@@ -1,4 +1,4 @@
-// Copyright (C) 2004-2022 Artifex Software, Inc.
+// Copyright (C) 2004-2024 Artifex Software, Inc.
 //
 // This file is part of MuPDF.
 //
@@ -20,24 +20,27 @@
 // Artifex Software, Inc., 39 Mesa Street, Suite 108A, San Francisco,
 // CA 94129, USA, for further information.
 
-#ifndef MUPDF_PDF_JAVASCRIPT_H
-#define MUPDF_PDF_JAVASCRIPT_H
+#ifndef MUPDF_FITZ_DESKEW_H
+#define MUPDF_FITZ_DESKEW_H
 
-#include "mupdf/pdf/document.h"
-#include "mupdf/pdf/form.h"
+#include "mupdf/fitz/system.h"
+#include "mupdf/fitz/context.h"
 
-void pdf_enable_js(fz_context *ctx, pdf_document *doc);
-void pdf_disable_js(fz_context *ctx, pdf_document *doc);
-int pdf_js_supported(fz_context *ctx, pdf_document *doc);
-void pdf_drop_js(fz_context *ctx, pdf_js *js);
+enum
+{
+	FZ_DESKEW_BORDER_INCREASE = 0,
+	FZ_DESKEW_BORDER_MAINTAIN = 1,
+	FZ_DESKEW_BORDER_DECREASE = 2
+};
 
-void pdf_js_event_init(pdf_js *js, pdf_obj *target, const char *value, int willCommit);
-int pdf_js_event_result(pdf_js *js);
-int pdf_js_event_result_validate(pdf_js *js, char **newvalue);
-char *pdf_js_event_value(pdf_js *js);
-void pdf_js_event_init_keystroke(pdf_js *js, pdf_obj *target, pdf_keystroke_event *evt);
-int pdf_js_event_result_keystroke(pdf_js *js, pdf_keystroke_event *evt);
+fz_pixmap *fz_deskew_pixmap(fz_context *ctx,
+			fz_pixmap *src,
+			double degrees,
+			int border);
 
-void pdf_js_execute(pdf_js *js, const char *name, const char *code, char **result);
+/* Skew detection */
 
-#endif
+double fz_detect_skew(fz_context *ctx, fz_pixmap *pixmap);
+
+
+#endif /* MUPDF_FITZ_DESKEW_H */

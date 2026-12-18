@@ -1,23 +1,17 @@
 # libmupdf
-This filter renders the first page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document to a raw image using MuPDF.
+This filter draws the first page of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.
 
-> **État : non fonctionnel.** Le module se construit et se lie, mais le
-> navigateur refuse de l'instancier :
-> `LinkError: Import "env" "__c_longjmp": tag import requires a WebAssembly.Tag`.
->
-> `fz_try`/`fz_catch` de MuPDF repose sur `setjmp`/`longjmp`, et aucune des deux
-> implémentations d'emscripten ne passe avec les solveurs pré-construits :
-> - SjLj JavaScript (défaut) : le module importe des trampolines `invoke_*`
->   (`invoke_dii`, `invoke_fi`, `invoke_fif`…) que le solveur n'exporte pas. Il
->   n'exporte que les signatures dont libpng et libjpeg ont besoin, lesquels
->   utilisent aussi `setjmp` mais avec bien moins de variantes.
-> - SjLj WebAssembly (`-sSUPPORT_LONGJMP=wasm`, ce que fait ce CMakeLists) :
->   supprime les trampolines mais fait importer le *tag* d'exception
->   `__c_longjmp`, que le solveur ne fournit pas davantage.
->
-> Il faudrait reconstruire le solveur, soit avec l'ensemble des signatures
-> `invoke_*`, soit avec le même mode SjLj WebAssembly. Non testé, pas de démo.
+The picture is the first page on white, at 144 dpi; the page of a comic book keeps the size of its picture. Electronic books have no pages of their own: they are laid out on A5 pages, with a text of 11 points.
 
+What is not drawn, or not as elsewhere:
+- protected documents (Mobipocket and EPUB with DRM) are refused, and so are the Mobipocket books compressed with the HUFF/CDIC method, the comic books in RAR and 7z archives (CBR, CB7), and Kindle's later formats (AZW3, KFX);
+- PDF, SVG and office documents are left out of this build of MuPDF;
+- the module holds fonts for about thirty scripts in use today; it has no bold or italic for most of them, and none for historic scripts;
+- in XPS, radial gradients whose origin lies on the edge of their ellipse or beyond differ from Windows, and JPEG XR pictures of more than four colours are left blank.
+
+The module is large (13 MB), of which 8 MB are its fonts.
+
+It is licensed as a whole under the GNU Affero General Public License, version 3 or later, as MuPDF is: see [LICENCE](LICENCE).
 
 ## Requirements
 
