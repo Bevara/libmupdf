@@ -1,6 +1,6 @@
 {
     "name": "libmupdf",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Document decoder (XPS, CBZ, EPUB, FB2, MOBI)",
     "filters": [
         "mupdfdec"
