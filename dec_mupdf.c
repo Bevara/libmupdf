@@ -5,8 +5,8 @@
  *  (https://mupdf.com/): XPS and OpenXPS, comic books (CBZ, CBT), EPUB,
  *  FictionBook and Mobipocket.
  *
- *  Takes a whole document and outputs one raw RGB frame, its first page, as the
- *  PDF filter (poppler) does. PDF is left out on purpose, so that the two never
+ *  Takes a whole document and outputs one raw RGB frame, its first page or the
+ *  one asked for, as the PDF filter (poppler) does. PDF is left out on purpose, so that the two never
  *  compete for a file. page_render.c draws the page.
  */
 
@@ -16,11 +16,58 @@
 #include <stdlib.h>
 
 #include "page_render.h"
+#include "meta_json.h"
 
 typedef struct
 {
+	/* the argument: the page to draw, from 1; 0 for the default, the first */
+	u32 item;
+
 	GF_FilterPid *ipid, *opid;
 } GF_MUPDFDecCtx;
+
+/* For the page: how many pages there are, and which one this is. The size of
+ * the others is not told, since each would have to be opened, and the number
+ * of pages of a book that has none of its own is not either. */
+static void mupdfdec_tell(GF_FilterPid *pid, const PagePicture *pic, u32 item)
+{
+	JSONText j;
+	memset(&j, 0, sizeof(j));
+	json_put(&j, "{\"common\":{");
+	if (item)
+	{
+		json_key(&j, "width");
+		json_number(&j, pic->width);
+		json_key(&j, "height");
+		json_number(&j, pic->height);
+	}
+	if (pic->pages > 0)
+	{
+		json_key(&j, "contents");
+		json_number(&j, pic->pages);
+	}
+	json_put(&j, "}");
+	json_contents(&j, "page", pic->pages > 0 ? (u32)pic->pages : 0, item, 1);
+	if (item)
+	{
+		json_key(&j, "shown");
+		json_put(&j, "{");
+		if (pic->label[0])
+		{
+			json_key(&j, "name");
+			json_string(&j, pic->label, strlen(pic->label), !json_is_utf8((const unsigned char *)pic->label, strlen(pic->label)));
+		}
+		json_key(&j, "width");
+		json_number(&j, pic->width);
+		json_key(&j, "height");
+		json_number(&j, pic->height);
+		json_put(&j, "}");
+	}
+	json_put(&j, "}}");
+	if (!j.failed)
+		gf_filter_pid_set_property_str(pid, "Metadata", &PROP_STRING(j.text));
+	json_free(&j);
+}
 
 /* MuPDF recognises most documents from their contents, and asks the name for the
  * others. The path of a file in a page may have no extension at all, so the
@@ -98,9 +145,17 @@ static GF_Err mupdfdec_process(GF_Filter *filter)
 	}
 
 	mupdfdec_name(ctx->ipid, name, sizeof(name));
-	status = page_render(data, size, name, &pic);
+	status = page_render(data, size, name, ctx->item, &pic);
 	gf_filter_pid_drop_packet(ctx->ipid);
 
+	if (status == PAGE_MISSING)
+	{
+		/* no picture, and the page is told why */
+		GF_LOG(GF_LOG_WARNING, GF_LOG_CODEC, ("[MuPDFDec] %s\n", pic.message));
+		mupdfdec_tell(ctx->opid, &pic, 0);
+		gf_filter_pid_set_eos(ctx->opid);
+		return GF_EOS;
+	}
 	if (status != PAGE_OK)
 	{
 		GF_LOG(GF_LOG_ERROR, GF_LOG_CODEC, ("[MuPDFDec] %s\n", pic.message));
@@ -115,6 +170,8 @@ static GF_Err mupdfdec_process(GF_Filter *filter)
 	gf_filter_pid_set_property(ctx->opid, GF_PROP_PID_HEIGHT, &PROP_UINT(height));
 	gf_filter_pid_set_property(ctx->opid, GF_PROP_PID_STRIDE, &PROP_UINT(width * 3));
 	gf_filter_pid_set_property(ctx->opid, GF_PROP_PID_PIXFMT, &PROP_UINT(GF_PIXEL_RGB));
+
+	mupdfdec_tell(ctx->opid, &pic, ctx->item ? ctx->item : 1);
 
 	dst_pck = gf_filter_pck_new_alloc(ctx->opid, width * height * 3, &output);
 	if (!dst_pck)
@@ -144,11 +201,18 @@ static const GF_FilterCapability MUPDFDecCaps[] =
 		CAP_UINT(GF_CAPS_OUTPUT, GF_PROP_PID_CODECID, GF_CODECID_RAW),
 };
 
+#define OFFS(_n) #_n, offsetof(GF_MUPDFDecCtx, _n)
+static const GF_FilterArgs MUPDFDecArgs[] =
+	{
+		{OFFS(item), "the page to draw, from 1; 0 for the first", GF_PROP_UINT, "0", NULL, 0},
+		{0}};
+
 GF_FilterRegister MUPDFDecoderRegister = {
 	.name = "mupdfdec",
 	GF_FS_SET_DESCRIPTION("Document decoder (XPS, CBZ, EPUB, FB2, MOBI)")
-		GF_FS_SET_HELP("This filter renders the first page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document to a raw image using MuPDF.")
+		GF_FS_SET_HELP("This filter renders a page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document, the first unless item says otherwise, to a raw image using MuPDF.")
 			.private_size = sizeof(GF_MUPDFDecCtx),
+	.args = MUPDFDecArgs,
 	SETCAPS(MUPDFDecCaps),
 	.configure_pid = mupdfdec_configure_pid,
 	.process = mupdfdec_process,

@@ -1,5 +1,5 @@
 /*
- *  First page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document, on
+ *  A page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document, on
  *  white.
  *
  *  This file is part of the Bevara filters, AGPL-3.0-or-later as MuPDF is.
@@ -93,7 +93,7 @@ static void say(void *user, const char *message)
 	fz_strlcpy(out->message, message, sizeof(out->message));
 }
 
-PageStatus page_render(const unsigned char *data, size_t size, const char *name, PagePicture *out)
+PageStatus page_render(const unsigned char *data, size_t size, const char *name, unsigned int number, PagePicture *out)
 {
 	fz_context *ctx;
 	fz_stream *stream = NULL;
@@ -102,6 +102,7 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 	fz_pixmap *picture = NULL;
 	PageStatus status = PAGE_DAMAGED;
 	unsigned char *rgb = NULL;
+	int missing = 0;
 
 	memset(out, 0, sizeof(*out));
 	ctx = fz_new_context(NULL, NULL, FZ_STORE_DEFAULT);
@@ -116,6 +117,7 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 	fz_var(picture);
 	fz_var(rgb);
 	fz_var(status);
+	fz_var(missing);
 
 	fz_try(ctx)
 	{
@@ -129,7 +131,40 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 
 		if (!fz_is_document_reflowable(ctx, doc))
 			out->pages = fz_count_pages(ctx, doc);
-		page = fz_load_page(ctx, doc, 0);
+		/* the pages of a book that has none of its own are laid out one chapter
+		 * after the other, up to the one asked for */
+		if (number > 1)
+		{
+			fz_location last = {0, 0};
+			int chapter, before = 0;
+			const int chapters = fz_count_chapters(ctx, doc);
+			for (chapter = 0; chapter < chapters; chapter++)
+			{
+				const int count = fz_count_chapter_pages(ctx, doc, chapter);
+				if (number - 1 < (unsigned int)(before + count))
+				{
+					last = fz_make_location(chapter, (int)(number - 1) - before);
+					break;
+				}
+				before += count;
+			}
+			if (chapter == chapters)
+			{
+				missing = 1;
+				out->pages = before;
+				fz_throw(ctx, FZ_ERROR_ARGUMENT, "no page %u: the document has %d", number, before);
+			}
+			page = fz_load_chapter_page(ctx, doc, last.chapter, last.page);
+		}
+		else
+			page = fz_load_page(ctx, doc, 0);
+		{
+			char rank[16];
+			fz_page_label(ctx, page, out->label, sizeof(out->label));
+			fz_snprintf(rank, sizeof(rank), "%d", number ? (int)number : 1);
+			if (!strcmp(rank, out->label))
+				out->label[0] = 0;
+		}
 		{
 			const fz_rect box = fz_bound_page(ctx, page);
 			const float w = box.x1 - box.x0, h = box.y1 - box.y0;
@@ -137,7 +172,7 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 			int y, width, height;
 
 			if (!(w > 0 && h > 0))
-				fz_throw(ctx, FZ_ERROR_FORMAT, "nothing on the first page");
+				fz_throw(ctx, FZ_ERROR_FORMAT, "nothing on the page");
 			scale = page_scale(ctx, page);
 			if (w * scale * h * scale > PAGE_MAX_PIXELS)
 				scale = sqrtf(PAGE_MAX_PIXELS / (w * h));
@@ -148,7 +183,7 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 			width = fz_pixmap_width(ctx, picture);
 			height = fz_pixmap_height(ctx, picture);
 			if (width <= 0 || height <= 0 || fz_pixmap_components(ctx, picture) != 3)
-				fz_throw(ctx, FZ_ERROR_FORMAT, "nothing on the first page");
+				fz_throw(ctx, FZ_ERROR_FORMAT, "nothing on the page");
 
 			rgb = (unsigned char *)malloc((size_t)width * height * 3);
 			if (!rgb)
@@ -171,6 +206,8 @@ PageStatus page_render(const unsigned char *data, size_t size, const char *name,
 	{
 		if (fz_caught(ctx) == FZ_ERROR_SYSTEM)
 			status = PAGE_NO_MEMORY;
+		else if (missing)
+			status = PAGE_MISSING;
 		else if (status == PAGE_OK)
 			status = PAGE_DAMAGED;
 		fz_strlcpy(out->message, fz_caught_message(ctx), sizeof(out->message));

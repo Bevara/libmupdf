@@ -1,7 +1,7 @@
 # libmupdf
-This filter draws the first page of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.
+This filter draws a page, the first by default, of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.
 
-The picture is the first page on white, at 144 dpi; the page of a comic book keeps the size of its picture. Electronic books have no pages of their own: they are laid out on A5 pages, with a text of 11 points.
+The picture is the page on white, at 144 dpi; the page of a comic book keeps the size of its picture. Electronic books have no pages of their own: they are laid out on A5 pages, with a text of 11 points.
 
 What is not drawn, or not as elsewhere:
 - protected documents (Mobipocket and EPUB with DRM) are refused, and so are the Mobipocket books compressed with the HUFF/CDIC method, the comic books in RAR and 7z archives (CBR, CB7), and Kindle's later formats (AZW3, KFX);
@@ -12,6 +12,12 @@ What is not drawn, or not as elsewhere:
 The module is large (13 MB), of which 8 MB are its fonts.
 
 It is licensed as a whole under the GNU Affero General Public License, version 3 or later, as MuPDF is: see [LICENCE](LICENCE).
+
+## Contents, and choosing one
+
+The contents of a document are its pages. How many there are is told for XPS, CBZ and CBT, and the size and the label of the one shown only, since each page would have to be opened. Counting those of an electronic book means laying it out whole: the filter tells the page it shows, and the others can be chosen all the same.
+
+The filter tells it to the page in the member `contents` of the JSON text it sets as `Metadata` (`meta_json.h`): `contents()` of the universal tags returns it as a list, and `item="3"` or `select(3)` chooses. Items are counted from 1. The argument of the filter is `item`; without it, or with 0, the output is what it always was. One that the file does not have gives no picture, and `"item": 0` in the text. It takes the full solver 1.0.14 and the universal tags 1.0.13, or later ones.
 
 ## Requirements
 

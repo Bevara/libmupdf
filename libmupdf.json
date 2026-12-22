@@ -1,11 +1,19 @@
 {
     "name": "libmupdf",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "Document decoder (XPS, CBZ, EPUB, FB2, MOBI)",
     "filters": [
         "mupdfdec"
     ],
-    "help": "This filter draws the first page of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.",
+    "help": "This filter draws a page, the first by default, of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.",
+    "arguments": {
+        "item": {
+            "type": "uint",
+            "min": 1,
+            "filters": ["mupdfdec"],
+            "help": "the page to draw, from 1"
+        }
+    },
     "support": [
         "image"
     ],
@@ -39,7 +47,8 @@
         "mm_solver_1.0.7",
         "mm_solver_1.0.8",
         "mm_solver_1.0.9",
-        "mm_solver_1.0.10"
+        "mm_solver_1.0.10",
+        "mm_solver_1.0.14"
     ],
     "patents": {
         "status": "royalty-free",
