@@ -1,11 +1,11 @@
 {
     "name": "libmupdf",
-    "version": "1.0.2",
-    "description": "Document decoder (XPS, CBZ, EPUB, FB2, MOBI)",
+    "version": "1.0.5",
+    "description": "Document decoder (XPS, EPUB, FB2, MOBI)",
     "filters": [
         "mupdfdec"
     ],
-    "help": "This filter draws a page, the first by default, of XPS documents, comic books (CBZ, CBT) and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.",
+    "help": "This filter draws a page, the first by default, of XPS documents and electronic books (EPUB, FictionBook, Mobipocket) using MuPDF.",
     "arguments": {
         "item": {
             "type": "uint",
@@ -29,8 +29,6 @@
     "extension": {
         "xps": "img",
         "oxps": "img",
-        "cbz": "img",
-        "cbt": "img",
         "epub": "img",
         "fb2": "img",
         "mobi": "img",

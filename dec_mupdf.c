@@ -2,7 +2,7 @@
  *			GPAC - Multimedia Framework C SDK
  *
  *  This file is part of GPAC / document decoder filter, based on MuPDF
- *  (https://mupdf.com/): XPS and OpenXPS, comic books (CBZ, CBT), EPUB,
+ *  (https://mupdf.com/): XPS and OpenXPS, EPUB,
  *  FictionBook and Mobipocket.
  *
  *  Takes a whole document and outputs one raw RGB frame, its first page or the
@@ -193,9 +193,9 @@ static GF_Err mupdfdec_process(GF_Filter *filter)
 static const GF_FilterCapability MUPDFDecCaps[] =
 	{
 		CAP_UINT(GF_CAPS_INPUT, GF_PROP_PID_STREAM_TYPE, GF_STREAM_FILE),
-		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_FILE_EXT, "xps|oxps|cbz|cbt|epub|fb2|mobi|prc"),
+		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_FILE_EXT, "xps|oxps|epub|fb2|mobi|prc"),
 		CAP_STRING(GF_CAPS_INPUT, GF_PROP_PID_MIME, 
-				   "application/oxps|application/vnd.ms-xpsdocument|application/xps|application/vnd.comicbook+zip|application/x-cbz|application/x-cbt|"
+				   "application/oxps|application/vnd.ms-xpsdocument|application/xps|"
 				   "application/epub+zip|application/x-fictionbook+xml|application/x-fictionbook|application/x-mobipocket-ebook"),
 		CAP_UINT(GF_CAPS_OUTPUT, GF_PROP_PID_STREAM_TYPE, GF_STREAM_VISUAL),
 		CAP_UINT(GF_CAPS_OUTPUT, GF_PROP_PID_CODECID, GF_CODECID_RAW),
@@ -209,8 +209,8 @@ static const GF_FilterArgs MUPDFDecArgs[] =
 
 GF_FilterRegister MUPDFDecoderRegister = {
 	.name = "mupdfdec",
-	GF_FS_SET_DESCRIPTION("Document decoder (XPS, CBZ, EPUB, FB2, MOBI)")
-		GF_FS_SET_HELP("This filter renders a page of an XPS, CBZ, EPUB, FictionBook or Mobipocket document, the first unless item says otherwise, to a raw image using MuPDF.")
+	GF_FS_SET_DESCRIPTION("Document decoder (XPS, EPUB, FB2, MOBI)")
+		GF_FS_SET_HELP("This filter renders a page of an XPS, EPUB, FictionBook or Mobipocket document, the first unless item says otherwise, to a raw image using MuPDF.")
 			.private_size = sizeof(GF_MUPDFDecCtx),
 	.args = MUPDFDecArgs,
 	SETCAPS(MUPDFDecCaps),
